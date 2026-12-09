@@ -40,7 +40,7 @@ Passwords are derived with PBKDF2-SHA-256 and per-user random salts. Session tok
 - POST /api/posts/:id/comments creates a comment for a signed-in user; comment text is limited to 1-2000 characters.
 - Post creation, likes and comments have per-user rate limits.
 
-The workspace community view uses text-safe DOM rendering for user-generated post content. Images (JPEG, PNG, WebP, GIF) up to 20 MB and videos (MP4, WebM) up to 80 MB per file are accepted by the upload endpoint. A maximum of four media attachments can be added to a post. Media storage requires the Cloudflare R2 bucket binding MEDIA_BUCKET; R2 is not yet enabled on the account, so uploads remain unavailable until R2 is activated and bound to Pages.
+The workspace community view uses text-safe DOM rendering for user-generated post content. Images (JPEG, PNG, WebP, GIF) up to 20 MB and videos (MP4, WebM) up to 80 MB per file are accepted by the upload endpoint and stored through Cloudinary. A maximum of four media attachments can be added to a post. Media storage uses Cloudinary. Configure the Pages environment variables CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in both production and preview. The API secret must be stored as a secret and must never be committed to GitHub or exposed in browser code. Uploads are unavailable until these values are configured.
 
 Profile editing, follow controls and moderation tools are not implemented yet.
 
