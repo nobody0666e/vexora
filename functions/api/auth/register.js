@@ -1,4 +1,4 @@
-import { ITERATIONS, b64, json, derive, sameOrigin, body, createSession, cookie } from "../../_lib/auth.js";
+import { ITERATIONS, b64, json, derive, sameOrigin, body, createSession, cookie, rateLimit } from "../../_lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
   if (!env.VEXORA_DB) return json({ error: "service_unavailable" }, 503);
@@ -6,6 +6,8 @@ export async function onRequestPost({ request, env }) {
   const input = await body(request);
   if (!input) return json({ error: "invalid_request" }, 400);
 
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (!(await rateLimit(env.VEXORA_DB, "register:" + ip, 5, 86400))) return json({ error: "rate_limited" }, 429);
   const username = String(input.username || "").trim().toLowerCase();
   const displayName = String(input.displayName || username).trim();
   const password = String(input.password || "");
