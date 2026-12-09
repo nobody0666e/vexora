@@ -48,6 +48,25 @@ export async function onRequestGet({ request, env }) {
       commentCount: row.comment_count,
       likedByMe: Boolean(row.liked_by_me)
     }));
+    if (posts.length) {
+      const ids = posts.map(post => post.id);
+      const marks = ids.map(() => "?").join(",");
+      const mediaRows = await env.VEXORA_DB.prepare(
+        `SELECT id,post_id,mime_type,size_bytes FROM media WHERE post_id IN (${marks}) ORDER BY created_at ASC`
+      ).bind(...ids).all();
+      const grouped = new Map();
+      for (const item of mediaRows.results || []) {
+        if (!grouped.has(item.post_id)) grouped.set(item.post_id, []);
+        grouped.get(item.post_id).push({
+          id:item.id,
+          type:item.mime_type.startsWith("video/") ? "video" : "image",
+          mimeType:item.mime_type,
+          size:item.size_bytes,
+          url:"/api/media/"+item.id
+        });
+      }
+      for (const post of posts) post.media = grouped.get(post.id) || [];
+    }
     const last = posts[posts.length - 1];
     return json({
       posts,
@@ -67,16 +86,32 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "rate_limited" }, 429);
   }
   const input = await body(request);
-  if (!input || typeof input.body !== "string") return json({ error: "invalid_request" }, 400);
-  const content = input.body.trim();
+  if (!input || (typeof input.body !== "string" && input.body !== undefined)) return json({ error: "invalid_request" }, 400);
+  const mediaIds = Array.isArray(input.mediaIds) ? [...new Set(input.mediaIds)] : [];
+  if (mediaIds.length > 4 || mediaIds.some(id => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) return json({ error: "media_invalid" }, 400);
+  const content = (input.body || "").trim();
+  if (content.length > 5000 || (!content && !mediaIds.length)) return json({ error: "post_length_invalid" }, 400);
   const visibility = input.visibility || "public";
-  if (content.length < 1 || content.length > 5000) return json({ error: "post_length_invalid" }, 400);
   if (!["public", "followers"].includes(visibility)) return json({ error: "visibility_invalid" }, 400);
+  if (mediaIds.length) {
+    const marks = mediaIds.map(() => "?").join(",");
+    const owned = await env.VEXORA_DB.prepare(
+      `SELECT id FROM media WHERE owner_id=? AND post_id IS NULL AND id IN (${marks})`
+    ).bind(user.user_id,...mediaIds).all();
+    if ((owned.results || []).length !== mediaIds.length) return json({ error: "media_not_available" }, 400);
+  }
   const id = crypto.randomUUID();
   try {
-    await env.VEXORA_DB.prepare(
+    const statements = [env.VEXORA_DB.prepare(
       "INSERT INTO posts (id, author_id, body, visibility) VALUES (?, ?, ?, ?)"
-    ).bind(id, user.user_id, content, visibility).run();
+    ).bind(id, user.user_id, content || " ", visibility)];
+    if (mediaIds.length) {
+      const marks = mediaIds.map(() => "?").join(",");
+      statements.push(env.VEXORA_DB.prepare(
+        `UPDATE media SET post_id=? WHERE owner_id=? AND post_id IS NULL AND id IN (${marks})`
+      ).bind(id,user.user_id,...mediaIds));
+    }
+    await env.VEXORA_DB.batch(statements);
     const row = await env.VEXORA_DB.prepare(
       "SELECT created_at FROM posts WHERE id = ?"
     ).bind(id).first();
@@ -85,7 +120,8 @@ export async function onRequestPost({ request, env }) {
       post: {
         id, body: content, visibility, createdAt: row?.created_at || new Date().toISOString(),
         author: { id: user.user_id, username: user.username, displayName: user.display_name, avatarUrl: user.avatar_url },
-        likeCount: 0, commentCount: 0, likedByMe: false
+        likeCount: 0, commentCount: 0, likedByMe: false,
+        media: mediaIds.map(mediaId => ({id:mediaId,type:"unknown",url:"/api/media/"+mediaId}))
       }
     }, 201);
   } catch {
