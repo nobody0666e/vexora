@@ -14,11 +14,11 @@ export async function onRequestGet({ env }) {
 
   try {
     const result = await env.VEXORA_DB.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('profiles','posts','comments','follows','post_likes') ORDER BY name"
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('profiles','posts','comments','follows','post_likes','user_credentials','sessions','auth_rate_limits') ORDER BY name"
     ).all();
 
     const tables = (result.results || []).map((row) => row.name);
-    const required = ["comments", "follows", "post_likes", "posts", "profiles"];
+    const required = ["auth_rate_limits", "comments", "follows", "post_likes", "posts", "profiles", "sessions", "user_credentials"];
     const ready = required.every((name) => tables.includes(name));
 
     return new Response(JSON.stringify({
