@@ -1,4 +1,4 @@
-import { json, currentUser } from "../_lib/auth.js";
+import { json, currentUser } from "../../_lib/auth.js";
 
 export async function onRequestGet({ request, env }) {
   if (!env.VEXORA_DB) return json({ error: "service_unavailable" }, 503);
