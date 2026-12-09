@@ -6,43 +6,51 @@ VEXORA is a bilingual (Persian/English) responsive web experience exploring a co
 
 ## Current version
 
-This repository currently contains the first static front-end landing page:
-- Responsive desktop and mobile layout
+This repository currently contains:
+- Responsive desktop and mobile landing page
 - Persian (RTL) and English (LTR) language switch
 - VEXORA visual identity using red, blue and dark surfaces
-- Feature areas for AI, community, entertainment, messaging and future voice/video
-- Mobile navigation and in-page interactions
 - Interactive workspace preview at `app.html` with Home, AI Assistant, Community and Discover views
-- Demo chat interactions and local like buttons (no external AI/API or account connection yet)
+- Cloudflare Pages Functions API foundation
+- D1 database binding named `VEXORA_DB` in production and preview
+- Initial database migration at `migrations/0001_initial.sql`
+- API health endpoint at `GET /api/health`
 
-> This is a front-end MVP. Authentication, user profiles, real posts, messaging, AI providers, media generation, voice/video calls and databases are not connected yet. Those require a backend and external service credentials.
+## Backend foundation
+
+The Cloudflare D1 database is named `vexora-db` and is restricted to the EU jurisdiction.
+
+The initial schema contains:
+- `profiles`
+- `posts`
+- `comments`
+- `follows`
+- `post_likes`
+
+The schema is a foundation only. Authentication and authorization are not implemented yet, so there are deliberately no public write endpoints for user-generated content. Do not expose profile, post, comment, follow or like mutations until a trusted identity provider and server-side authorization checks are in place.
+
+The health endpoint checks the D1 binding and confirms that the expected tables exist. It does not expose user data.
+
+## Current limitations
+
+This is still an early MVP. The workspace chat is a UI demo and is not connected to a real AI provider. Authentication, user sessions, live social actions, messaging, media generation, voice/video calls and mobile apps are not implemented yet.
 
 ## Run locally
 
-No build step is required. Open `index.html` in a browser, or serve this folder with any static web server.
+The static front-end can be opened in a browser or served with any static web server. Pages Functions and D1 require a Cloudflare-compatible local development environment and a configured D1 binding.
 
 ## Deploy to Cloudflare Pages
 
-1. Open the Cloudflare dashboard and go to **Workers & Pages**.
-2. Choose **Create application** → **Pages** → **Connect to Git**.
-3. Select the GitHub repository `nobody0666e/vexora`.
-4. Set the production branch to `main`.
-5. Leave **Build command** empty.
-6. Set **Build output directory** to `/` (the repository root).
-7. Save and deploy.
-
-After the first deployment, Cloudflare will provide a `*.pages.dev` address. You can add `vexora.pages.dev` as the project name if that Pages subdomain is available.
+The production project is connected to the GitHub repository `nobody0666e/vexora` and deploys from `main`. The Pages project uses the repository root as its output directory and has a D1 binding named `VEXORA_DB`.
 
 ## Next development milestones
 
-1. Extract the UI into reusable components and establish design tokens.
-2. Add backend, database and secure authentication.
-3. Implement profiles, feed, posts, comments and follows.
-4. Connect AI features through a server-side API (never expose secret API keys in browser code).
-5. Add messaging and notifications.
-6. Connect secure authentication, a database and server-side APIs to the workspace.
-7. Connect a real AI provider through a server-side API (keep API keys out of browser code).
-8. Evaluate a cross-platform mobile app with React Native / Expo.
+1. Add secure authentication and server-side session validation.
+2. Add protected profile and social APIs with authorization, validation and rate limits.
+3. Connect the workspace AI chat through a server-side provider integration; keep API keys out of browser code.
+4. Implement messaging and notifications.
+5. Build entertainment discovery features using appropriate licensed data sources.
+6. Evaluate a cross-platform mobile app with React Native / Expo.
 
 ## License
 
