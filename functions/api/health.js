@@ -1,0 +1,37 @@
+export async function onRequestGet({ env }) {
+  const headers = {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store"
+  };
+
+  if (!env.VEXORA_DB) {
+    return new Response(JSON.stringify({
+      ok: false,
+      service: "vexora-api",
+      database: "not_configured"
+    }), { status: 503, headers });
+  }
+
+  try {
+    const result = await env.VEXORA_DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('profiles','posts','comments','follows','post_likes') ORDER BY name"
+    ).all();
+
+    const tables = (result.results || []).map((row) => row.name);
+    const required = ["comments", "follows", "post_likes", "posts", "profiles"];
+    const ready = required.every((name) => tables.includes(name));
+
+    return new Response(JSON.stringify({
+      ok: ready,
+      service: "vexora-api",
+      database: ready ? "connected" : "schema_pending",
+      tables
+    }), { status: ready ? 200 : 503, headers });
+  } catch {
+    return new Response(JSON.stringify({
+      ok: false,
+      service: "vexora-api",
+      database: "unavailable"
+    }), { status: 503, headers });
+  }
+}
