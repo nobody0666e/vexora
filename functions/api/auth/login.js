@@ -1,4 +1,4 @@
-import { json, derive, sameOrigin, body, createSession, cookie } from "../_lib/auth.js";
+import { json, derive, sameOrigin, body, createSession, cookie } from "../../_lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
   if (!env.VEXORA_DB) return json({ error: "service_unavailable" }, 503);
