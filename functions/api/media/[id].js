@@ -11,15 +11,7 @@ export async function onRequestGet({ request, env, params }) {
 
   const user=await currentUser(request,env.VEXORA_DB);
   if (media.post_id) {
-    const post=await env.VEXORA_DB.prepare(\`
-      SELECT p.id FROM posts p WHERE p.id=? AND (
-        p.visibility='public' OR p.author_id=? OR (
-          p.visibility='followers' AND ?<>'' AND EXISTS (
-            SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=p.author_id
-          )
-        )
-      )
-    \`).bind(media.post_id,user?.user_id||"",user?.user_id||"",user?.user_id||"").first();
+    const post=await env.VEXORA_DB.prepare("SELECT p.id FROM posts p WHERE p.id=? AND (p.visibility='public' OR p.author_id=? OR (p.visibility='followers' AND ?<>'' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id=? AND f.followed_id=p.author_id)))").bind(media.post_id,user?.user_id||"",user?.user_id||"",user?.user_id||"").first();
     if (!post) return json({error:"not_found"},404);
   } else if (!user || user.user_id!==media.owner_id) {
     return json({error:"not_found"},404);
