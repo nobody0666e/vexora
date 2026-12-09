@@ -1,0 +1,31 @@
+name: .NET API CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "Dockerfile"
+      - ".github/workflows/dotnet-api.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "Dockerfile"
+      - ".github/workflows/dotnet-api.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore backend/Vexora.Api/Vexora.Api.csproj
+      - name: Build
+        run: dotnet build backend/Vexora.Api/Vexora.Api.csproj --configuration Release --no-restore
+      - name: Publish
+        run: dotnet publish backend/Vexora.Api/Vexora.Api.csproj --configuration Release --no-build --output ./artifacts/api
