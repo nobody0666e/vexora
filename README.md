@@ -12,6 +12,8 @@ This repository currently contains the first static front-end landing page:
 - VEXORA visual identity using red, blue and dark surfaces
 - Feature areas for AI, community, entertainment, messaging and future voice/video
 - Mobile navigation and in-page interactions
+- Interactive workspace preview at `app.html` with Home, AI Assistant, Community and Discover views
+- Demo chat interactions and local like buttons (no external AI/API or account connection yet)
 
 > This is a front-end MVP. Authentication, user profiles, real posts, messaging, AI providers, media generation, voice/video calls and databases are not connected yet. Those require a backend and external service credentials.
 
@@ -38,7 +40,9 @@ After the first deployment, Cloudflare will provide a `*.pages.dev` address. You
 3. Implement profiles, feed, posts, comments and follows.
 4. Connect AI features through a server-side API (never expose secret API keys in browser code).
 5. Add messaging and notifications.
-6. Evaluate a cross-platform mobile app with React Native / Expo.
+6. Connect secure authentication, a database and server-side APIs to the workspace.
+7. Connect a real AI provider through a server-side API (keep API keys out of browser code).
+8. Evaluate a cross-platform mobile app with React Native / Expo.
 
 ## License
 
