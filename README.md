@@ -16,6 +16,8 @@ VEXORA is a bilingual (Persian/English) responsive platform in active MVP develo
 - Authenticated post publishing: POST /api/posts
 - Authenticated like and unlike: POST /api/posts/:id/like and DELETE /api/posts/:id/like
 - Authenticated comments: GET and POST /api/posts/:id/comments
+- Image/video uploads through authenticated multipart endpoint: POST /api/media
+- Private media delivery with post-visibility checks: GET /api/media/:id
 
 ## Backend and data
 
@@ -38,7 +40,9 @@ Passwords are derived with PBKDF2-SHA-256 and per-user random salts. Session tok
 - POST /api/posts/:id/comments creates a comment for a signed-in user; comment text is limited to 1-2000 characters.
 - Post creation, likes and comments have per-user rate limits.
 
-The workspace community view uses text-safe DOM rendering for user-generated post content. Profile editing, follow controls and moderation tools are not implemented yet.
+The workspace community view uses text-safe DOM rendering for user-generated post content. Images (JPEG, PNG, WebP, GIF) up to 20 MB and videos (MP4, WebM) up to 80 MB per file are accepted by the upload endpoint. A maximum of four media attachments can be added to a post. Media storage requires the Cloudflare R2 bucket binding MEDIA_BUCKET; R2 is not yet enabled on the account, so uploads remain unavailable until R2 is activated and bound to Pages.
+
+Profile editing, follow controls and moderation tools are not implemented yet.
 
 ## Important limitations
 
