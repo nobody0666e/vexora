@@ -38,6 +38,21 @@ async function body(request) {
   if (length > 4096) return null;
   try { return await request.json(); } catch { return null; }
 }
+async function rateLimit(db, key, limit, windowSeconds) {
+  const keyHash = await digest(key);
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare(`INSERT INTO auth_rate_limits (key_hash,attempts,window_started) VALUES (?,1,?)
+    ON CONFLICT(key_hash) DO UPDATE SET
+    attempts=CASE WHEN window_started <= ? THEN 1 ELSE attempts+1 END,
+    window_started=CASE WHEN window_started <= ? THEN ? ELSE window_started END`)
+    .bind(keyHash,now,now-windowSeconds,now-windowSeconds,now).run();
+  const row = await db.prepare("SELECT attempts FROM auth_rate_limits WHERE key_hash=?").bind(keyHash).first();
+  return (row?.attempts || 0) <= limit;
+}
+async function clearRateLimit(db, key) {
+  const keyHash = await digest(key);
+  await db.prepare("DELETE FROM auth_rate_limits WHERE key_hash=?").bind(keyHash).run();
+}
 async function createSession(db, userId) {
   const raw = new Uint8Array(32); crypto.getRandomValues(raw);
   const token = b64(raw);
@@ -53,4 +68,4 @@ async function currentUser(request, db) {
   const row = await db.prepare("SELECT p.user_id,p.username,p.display_name,p.bio,p.avatar_url FROM sessions s JOIN profiles p ON p.user_id=s.user_id WHERE s.token_hash=? AND s.expires_at > ?").bind(tokenHash,new Date().toISOString()).first();
   return row || null;
 }
-export { ITERATIONS, SESSION_DAYS, COOKIE, json, b64, unb64, digest, derive, cookie, clearCookie, sameOrigin, body, createSession, currentUser };
+export { ITERATIONS, SESSION_DAYS, COOKIE, json, b64, unb64, digest, derive, cookie, clearCookie, sameOrigin, body, createSession, currentUser, rateLimit, clearRateLimit };
