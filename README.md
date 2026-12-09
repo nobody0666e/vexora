@@ -2,54 +2,58 @@
 
 **One Platform. Everything Connected.**
 
-VEXORA is a bilingual (Persian/English) responsive web experience exploring a connected home for AI tools, social features, messaging and entertainment.
+VEXORA is a bilingual (Persian/English) responsive platform in active MVP development, bringing together AI tools, social features, messaging and entertainment.
 
-## Current version
+## Current release
 
-This repository currently contains:
-- Responsive desktop and mobile landing page
-- Persian (RTL) and English (LTR) language switch
-- VEXORA visual identity using red, blue and dark surfaces
-- Interactive workspace preview at `app.html` with Home, AI Assistant, Community and Discover views
-- Cloudflare Pages Functions API foundation
-- D1 database binding named `VEXORA_DB` in production and preview
-- Initial database migration at `migrations/0001_initial.sql`
-- API health endpoint at `GET /api/health`
+- Responsive landing page and workspace (index.html, app.html)
+- Persian (RTL) and English (LTR) interface support
+- Account registration, sign-in, session lookup and sign-out
+- Cloudflare Pages Functions backend
+- Cloudflare D1 database binding: VEXORA_DB
+- Health endpoint: GET /api/health
+- Social feed: GET /api/posts
+- Authenticated post publishing: POST /api/posts
+- Authenticated like and unlike: POST /api/posts/:id/like and DELETE /api/posts/:id/like
 
-## Backend foundation
+## Backend and data
 
-The Cloudflare D1 database is named `vexora-db` and is restricted to the EU jurisdiction.
+The production D1 database is vexora-db (EU jurisdiction).
 
-The initial schema contains:
-- `profiles`
-- `posts`
-- `comments`
-- `follows`
-- `post_likes`
+Tables: profiles, user_credentials, sessions, auth_rate_limits, posts, comments, follows and post_likes.
 
-The schema is a foundation only. Authentication and authorization are not implemented yet, so there are deliberately no public write endpoints for user-generated content. Do not expose profile, post, comment, follow or like mutations until a trusted identity provider and server-side authorization checks are in place.
+### Authentication
 
-The health endpoint checks the D1 binding and confirms that the expected tables exist. It does not expose user data.
+Passwords are derived with PBKDF2-SHA-256 and per-user random salts. Session tokens are random, stored as hashes in D1, and delivered using an HttpOnly, Secure, SameSite=Strict, host-only cookie. Registration and login have basic rate limits. Mutating endpoints validate the request Origin and require a valid server-side session.
 
-## Current limitations
+### Social API
 
-This is still an early MVP. The workspace chat is a UI demo and is not connected to a real AI provider. Authentication, user sessions, live social actions, messaging, media generation, voice/video calls and mobile apps are not implemented yet.
+- GET /api/posts?limit=20&before=<timestamp>&beforeId=<id> returns a paginated feed with author details, like/comment counts and the current user like state.
+- Public posts are visible to everyone. Followers-only posts are visible to the author and authenticated followers.
+- POST /api/posts accepts JSON with body and visibility (public or followers). Post text is limited to 1-5000 characters. A signed-in user is required.
+- POST /api/posts/:id/like adds the current user like.
+- DELETE /api/posts/:id/like removes the current user like.
+- Post creation and like changes have per-user rate limits.
 
-## Run locally
+The workspace community view uses text-safe DOM rendering for user-generated post content. Comments, profile editing, follow controls and moderation tools are not implemented yet.
 
-The static front-end can be opened in a browser or served with any static web server. Pages Functions and D1 require a Cloudflare-compatible local development environment and a configured D1 binding.
+## Important limitations
 
-## Deploy to Cloudflare Pages
+This is an early MVP, not a public-launch-ready social network. Email verification, password recovery, session renewal/rotation, advanced abuse prevention, moderation/reporting, comment APIs, messaging, notifications, AI provider integration, voice/video calls and native mobile apps are still pending. The authentication and social endpoints need end-to-end and security testing before public launch.
 
-The production project is connected to the GitHub repository `nobody0666e/vexora` and deploys from `main`. The Pages project uses the repository root as its output directory and has a D1 binding named `VEXORA_DB`.
+The AI chat remains a clearly labelled UI demo and does not call a live AI model.
 
-## Next development milestones
+## Deploy
 
-1. Add secure authentication and server-side session validation.
-2. Add protected profile and social APIs with authorization, validation and rate limits.
-3. Connect the workspace AI chat through a server-side provider integration; keep API keys out of browser code.
-4. Implement messaging and notifications.
-5. Build entertainment discovery features using appropriate licensed data sources.
+The Cloudflare Pages project is connected to GitHub repository nobody0666e/vexora and deploys from main. The project uses the repository root as its output directory and binds D1 as VEXORA_DB in production and preview.
+
+## Next milestones
+
+1. Add comments and follow/unfollow endpoints with authorization and rate limits.
+2. Add profile editing and account recovery/verification.
+3. Add moderation, reporting and abuse controls.
+4. Connect AI through a server-side provider integration; never expose provider keys in browser code.
+5. Implement messaging and notifications.
 6. Evaluate a cross-platform mobile app with React Native / Expo.
 
 ## License
