@@ -30,7 +30,7 @@ function cookie(value, maxAge) {
 function clearCookie() { return cookie("", 0); }
 function sameOrigin(request) {
   const origin = request.headers.get("Origin");
-  return !origin || origin === new URL(request.url).origin;
+  return origin === new URL(request.url).origin;
 }
 async function body(request) {
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return null;
