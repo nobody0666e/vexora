@@ -15,6 +15,7 @@ VEXORA is a bilingual (Persian/English) responsive platform in active MVP develo
 - Social feed: GET /api/posts
 - Authenticated post publishing: POST /api/posts
 - Authenticated like and unlike: POST /api/posts/:id/like and DELETE /api/posts/:id/like
+- Authenticated comments: GET and POST /api/posts/:id/comments
 
 ## Backend and data
 
@@ -33,9 +34,11 @@ Passwords are derived with PBKDF2-SHA-256 and per-user random salts. Session tok
 - POST /api/posts accepts JSON with body and visibility (public or followers). Post text is limited to 1-5000 characters. A signed-in user is required.
 - POST /api/posts/:id/like adds the current user like.
 - DELETE /api/posts/:id/like removes the current user like.
-- Post creation and like changes have per-user rate limits.
+- GET /api/posts/:id/comments returns comments for posts the visitor can view.
+- POST /api/posts/:id/comments creates a comment for a signed-in user; comment text is limited to 1-2000 characters.
+- Post creation, likes and comments have per-user rate limits.
 
-The workspace community view uses text-safe DOM rendering for user-generated post content. Comments, profile editing, follow controls and moderation tools are not implemented yet.
+The workspace community view uses text-safe DOM rendering for user-generated post content. Profile editing, follow controls and moderation tools are not implemented yet.
 
 ## Important limitations
 
