@@ -18,13 +18,14 @@ export async function onRequestGet({ env }) {
     ).all();
 
     const tables = (result.results || []).map((row) => row.name);
-    const required = ["auth_rate_limits", "comments", "follows", "post_likes", "posts", "profiles", "sessions", "user_credentials"];
+    const required = ["auth_rate_limits", "comments", "follows", "media", "post_likes", "posts", "profiles", "sessions", "user_credentials"];
     const ready = required.every((name) => tables.includes(name));
 
     return new Response(JSON.stringify({
       ok: ready,
       service: "vexora-api",
       database: ready ? "connected" : "schema_pending",
+      mediaStorage: env.MEDIA_BUCKET ? "connected" : "needs_r2_setup",
       tables
     }), { status: ready ? 200 : 503, headers });
   } catch {
