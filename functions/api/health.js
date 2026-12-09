@@ -25,7 +25,7 @@ export async function onRequestGet({ env }) {
       ok: ready,
       service: "vexora-api",
       database: ready ? "connected" : "schema_pending",
-      mediaStorage: env.MEDIA_BUCKET ? "connected" : "needs_r2_setup",
+      mediaStorage: env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET ? "connected" : "needs_cloudinary_setup",
       tables
     }), { status: ready ? 200 : 503, headers });
   } catch {
