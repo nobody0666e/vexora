@@ -12,38 +12,72 @@ function detectType(bytes) {
   if (bytes[0]===0x1a && bytes[1]===0x45 && bytes[2]===0xdf && bytes[3]===0xa3) return "video/webm";
   return null;
 }
-const ext = {"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp","video/mp4":"mp4","video/webm":"webm"};
+
+function hex(buffer) {
+  return [...new Uint8Array(buffer)].map(value=>value.toString(16).padStart(2,"0")).join("");
+}
+
+async function cloudinarySignature(params, secret) {
+  const canonical = Object.keys(params).sort().map(key=>key+"="+params[key]).join("&")+secret;
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(canonical));
+  return hex(digest);
+}
 
 export async function onRequestPost({ request, env }) {
-  if (!env.VEXORA_DB || !env.MEDIA_BUCKET) return json({ error: "media_storage_unavailable" }, 503);
+  if (!env.VEXORA_DB || !env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+    return json({ error: "media_storage_unavailable" }, 503);
+  }
   if (!sameOrigin(request)) return json({ error: "origin_not_allowed" }, 403);
   const user = await currentUser(request, env.VEXORA_DB);
   if (!user) return json({ error: "authentication_required" }, 401);
   if (!(await rateLimit(env.VEXORA_DB, "media-upload:" + user.user_id, 12, 3600))) return json({ error: "rate_limited" }, 429);
+
   const length = Number(request.headers.get("content-length") || 0);
   if (length > VIDEO_LIMIT + 1024 * 1024) return json({ error: "file_too_large" }, 413);
   let form;
   try { form = await request.formData(); } catch { return json({ error: "invalid_upload" }, 400); }
   const file = form.get("file");
   if (!(file instanceof File) || !file.size) return json({ error: "file_required" }, 400);
+
   const bytes = new Uint8Array(await file.slice(0,16).arrayBuffer());
   const mime = detectType(bytes);
   if (!mime) return json({ error: "unsupported_file_type" }, 415);
   const isVideo = mime.startsWith("video/");
   if (file.size > (isVideo ? VIDEO_LIMIT : IMAGE_LIMIT)) return json({ error: "file_too_large" }, 413);
+
   const id = crypto.randomUUID();
-  const key = "users/" + user.user_id + "/" + id + "." + ext[mime];
+  const timestamp = Math.floor(Date.now()/1000);
+  const folder = "vexora/users/" + user.user_id;
+  const publicId = id;
+  const signedParams = { folder, public_id: publicId, timestamp };
   try {
-    await env.MEDIA_BUCKET.put(key, file.stream(), {
-      httpMetadata: { contentType: mime, cacheControl: "private, max-age=300" },
-      customMetadata: { ownerId: user.user_id, mediaId: id }
-    });
+    const signature = await cloudinarySignature(signedParams, env.CLOUDINARY_API_SECRET);
+    const upload = new FormData();
+    upload.append("file", file, file.name || (isVideo ? "video" : "image"));
+    upload.append("api_key", env.CLOUDINARY_API_KEY);
+    upload.append("timestamp", String(timestamp));
+    upload.append("folder", folder);
+    upload.append("public_id", publicId);
+    upload.append("signature", signature);
+
+    const cloudinaryResponse = await fetch(
+      "https://api.cloudinary.com/v1_1/" + encodeURIComponent(env.CLOUDINARY_CLOUD_NAME) + "/auto/upload",
+      { method:"POST", body:upload }
+    );
+    const cloudinaryData = await cloudinaryResponse.json().catch(()=>null);
+    if (!cloudinaryResponse.ok || !cloudinaryData?.secure_url) {
+      return json({ error:"upload_failed" }, 502);
+    }
+    const mediaUrl = new URL(cloudinaryData.secure_url);
+    if (mediaUrl.protocol !== "https:" || mediaUrl.hostname !== "res.cloudinary.com") {
+      return json({ error:"upload_failed" }, 502);
+    }
     await env.VEXORA_DB.prepare(
       "INSERT INTO media (id,owner_id,object_key,mime_type,size_bytes) VALUES (?,?,?,?,?)"
-    ).bind(id,user.user_id,key,mime,file.size).run();
+    ).bind(id,user.user_id,mediaUrl.toString(),mime,file.size).run();
+
     return json({ ok:true, media:{ id, type:isVideo?"video":"image", mimeType:mime, size:file.size, url:"/api/media/"+id } },201);
   } catch {
-    await env.MEDIA_BUCKET.delete(key).catch(()=>{});
     return json({ error:"upload_failed" },500);
   }
 }
