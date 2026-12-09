@@ -35,7 +35,7 @@ function sameOrigin(request) {
 async function body(request) {
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return null;
   const length = Number(request.headers.get("content-length") || 0);
-  if (length > 4096) return null;
+  if (length > 32768) return null;
   try { return await request.json(); } catch { return null; }
 }
 async function rateLimit(db, key, limit, windowSeconds) {
