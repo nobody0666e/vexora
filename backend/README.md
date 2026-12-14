@@ -16,7 +16,7 @@ Registration expects `username`, `displayName`, and `password`. Usernames must b
 
 Successful registration and login set the `__Host-vexora_session` cookie. It is HttpOnly, Secure, SameSite=Strict, scoped to `/`, and expires after seven days. Only a SHA-256 hash of the random session token is stored in SQLite. Passwords are derived with PBKDF2-HMAC-SHA256 using a per-user random salt and 310,000 iterations.
 
-State-changing auth requests require an Origin header matching the request origin. The current implementation does not yet include application-level rate limiting, email verification, password reset, multi-factor authentication, or account recovery. Add rate limiting before exposing the API publicly.
+State-changing auth requests require an Origin header matching the request origin. The register and login endpoints share an in-memory fixed-window limit of 10 requests per minute per client IP. This is a per-process safeguard, not a distributed limiter; use a shared store or host-level protection when running multiple instances. Email verification, password reset, multi-factor authentication, and account recovery are not implemented.
 
 ## Database
 
