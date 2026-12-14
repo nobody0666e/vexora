@@ -1,9 +1,25 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 var dbPath = Environment.GetEnvironmentVariable("VEXORA_DB_PATH")
     ?? Path.Combine(AppContext.BaseDirectory, "data", "vexora.db");
@@ -38,6 +54,7 @@ await using (var db = new SqliteConnection(connectionString))
 }
 
 var app = builder.Build();
+app.UseRateLimiter();
 const string CookieName = "__Host-vexora_session";
 const int Iterations = 310_000;
 var jsonOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
@@ -131,7 +148,7 @@ app.MapPost("/api/auth/register", async (HttpRequest request, RegisterRequest in
         Path = "/", MaxAge = TimeSpan.FromDays(7)
     });
     return Results.Created("/api/auth/me", new { id, username, displayName });
-});
+}).RequireRateLimiting("auth");
 
 app.MapPost("/api/auth/login", async (HttpRequest request, LoginRequest input) =>
 {
@@ -171,7 +188,7 @@ app.MapPost("/api/auth/login", async (HttpRequest request, LoginRequest input) =
         Path = "/", MaxAge = TimeSpan.FromDays(7)
     });
     return Results.Ok(new { id, username = canonicalUsername, displayName });
-});
+}).RequireRateLimiting("auth");
 
 app.MapPost("/api/auth/logout", async (HttpRequest request) =>
 {
